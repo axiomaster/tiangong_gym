@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Metapage-Map 萃取架构与语义图谱</title>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --card-border: #e2e8f0;
+      --border: #cbd5e1;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --code-foreground: #334155;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-foreground: #1e293b;
+      --success: #16a34a;
+      --warning: #d97706;
+      --chart-1: #2563eb;
+      --chart-2: #0891b2;
+      --chart-3: #7c3aed;
+      --chart-4: #16a34a;
+      --chart-5: #ea580c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120;
+        --card: #111827;
+        --card-border: #1f2937;
+        --border: #334155;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --code-foreground: #cbd5e1;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --secondary: #1e293b;
+        --secondary-foreground: #e2e8f0;
+        --success: #22c55e;
+        --warning: #f59e0b;
+        --chart-1: #60a5fa;
+        --chart-2: #22d3ee;
+        --chart-3: #a78bfa;
+        --chart-4: #4ade80;
+        --chart-5: #fb923c;
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      background: var(--background);
+      color: var(--foreground);
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; background: transparent; }
+    code, pre, .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    pre { margin: 0; }
+    ul { margin: 0; }
+    h1, h2, h3, p { margin: 0; }
+
+    /* Layout & Spacing */
+    .max-w-7xl { max-width: 80rem; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .p-4 { padding: 1rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-2\.5 { padding: 0.625rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .pb-3 { padding-bottom: 0.75rem; }
+    .pb-2 { padding-bottom: 0.5rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pt-3 { padding-top: 0.75rem; }
+    .pl-4 { padding-left: 1rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-1 > * + * { margin-top: 0.25rem; }
+    .space-y-1\.5 > * + * { margin-top: 0.375rem; }
+
+    .w-full { width: 100%; }
+    .h-auto { height: auto; }
+    .w-2\.5 { width: 0.625rem; }
+    .h-2\.5 { height: 0.625rem; }
+    .block { display: block; }
+    .inline-block { display: inline-block; }
+    .inline-flex { display: inline-flex; }
+    .shrink-0 { flex-shrink: 0; }
+
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .items-stretch { align-items: stretch; }
+    .justify-between { justify-content: space-between; }
+    .gap-4 { gap: 1rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+
+    @media (min-width: 640px) {
+      .sm\:flex-row { flex-direction: row; }
+      .sm\:items-center { align-items: center; }
+    }
+    @media (min-width: 768px) {
+      .md\:p-6 { padding: 1.5rem; }
+      .md\:flex-row { flex-direction: row; }
+      .md\:items-center { align-items: center; }
+      .md\:justify-between { justify-content: space-between; }
+      .md\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+      .lg\:col-span-8 { grid-column: span 8 / span 8; }
+      .lg\:col-span-4 { grid-column: span 4 / span 4; }
+    }
+
+    /* Typography & Surfaces */
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .font-semibold { font-weight: 600; }
+    .font-medium { font-weight: 500; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .leading-relaxed { line-height: 1.625; }
+    .leading-snug { line-height: 1.375; }
+    .text-left { text-align: left; }
+    .list-disc { list-style-type: disc; }
+    .select-none { user-select: none; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-x-auto { overflow-x: auto; }
+    .transition-colors { transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease; }
+
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-full { border-radius: 9999px; }
+    .rounded { border-radius: 0.25rem; }
+
+    .border { border: 1px solid var(--border); }
+    .border-2 { border-width: 2px; border-style: solid; }
+    .border-dashed { border-style: dashed; }
+    .border-b { border-bottom: 1px solid var(--border); }
+    .border-t { border-top: 1px solid var(--border); }
+
+    .bg-\[var\(--background\)\] { background-color: var(--background); }
+    .bg-\[var\(--card\)\] { background-color: var(--card); }
+    .bg-\[var\(--secondary\)\] { background-color: var(--secondary); }
+    .border-\[var\(--border\)\] { border-color: var(--border); }
+    .border-\[var\(--card-border\)\] { border-color: var(--card-border); }
+    .text-\[var\(--foreground\)\] { color: var(--foreground); }
+    .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+    .text-\[var\(--code-foreground\)\] { color: var(--code-foreground); }
+    .text-\[var\(--primary\)\] { color: var(--primary); }
+    .text-\[var\(--secondary-foreground\)\] { color: var(--secondary-foreground); }
+    .text-\[var\(--success\)\] { color: var(--success); }
+    .text-\[var\(--warning\)\] { color: var(--warning); }
+    .node-circle {
+      transition: all 0.22s ease;
+      cursor: pointer;
+    }
+    .node-circle:hover {
+      filter: brightness(1.12);
+    }
+    .edge-path {
+      transition: stroke 0.22s ease, stroke-width 0.22s ease, opacity 0.22s ease;
+      cursor: pointer;
+    }
+    .stage-card {
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .stage-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+    .sop-flow {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 0.9s linear infinite;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 md:p-6">
+  <div class="max-w-7xl mx-auto space-y-5">
+    <!-- Header -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-lg font-semibold tracking-tight">Metapage-Map 萃取流水线与语义图谱</h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          从海量 <code class="font-mono text-[var(--code-foreground)]">Sample + Trace</code> 原始数据层自底向上抽象出 App 元页面地图，并支撑 5 大下游语义能力
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">
+          开放集发现 (Open-Set Discovery)
+        </span>
+        <span class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">
+          Trace 拓扑校验
+        </span>
+      </div>
+    </header>
+
+    <!-- Part 1: Distillation Pipeline -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold">一、数据萃取流水线（Sample + Trace → Metapage-Map）</h2>
+        <span class="text-xs text-[var(--muted-foreground)]">点击任意阶段查看输入/输出与关键机制</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-3 items-stretch" id="pipeline-grid">
+        <!-- Stage 0: Raw Data -->
+        <button data-stage="0" class="stage-card text-left p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">Data Layer</span>
+              <span class="text-xs font-mono text-[var(--muted-foreground)]">输入</span>
+            </div>
+            <div class="text-sm font-semibold mt-2">Sample + Trace</div>
+            <p class="text-xs text-[var(--muted-foreground)] mt-1 leading-relaxed">
+              多轮采集的页面快照（控件树 / 截图 / URL）与交互轨迹序列
+            </p>
+          </div>
+          <div class="text-xs font-mono text-[var(--chart-1)] pt-1 border-t border-[var(--card-border)]">
+            N 次重复采集 · 含同构异例
+          </div>
+        </button>
+
+        <!-- Stage 1 -->
+        <button data-stage="1" class="stage-card text-left p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold px-2 py-0.5 rounded" style="background: color-mix(in srgb, var(--chart-1) 18%, transparent); color: var(--chart-1);">Step 1</span>
+              <span class="text-xs font-mono text-[var(--muted-foreground)]">表征</span>
+            </div>
+            <div class="text-sm font-semibold mt-2">去实例化签名</div>
+            <p class="text-xs text-[var(--muted-foreground)] mt-1 leading-relaxed">
+              剥离具体商品/文案/图片，提取路由锚点 + 布局骨架 + 多模态向量
+            </p>
+          </div>
+          <div class="text-xs font-mono text-[var(--muted-foreground)] pt-1 border-t border-[var(--card-border)]">
+            区分 Fullscreen / Sheet
+          </div>
+        </button>
+
+        <!-- Stage 2 -->
+        <button data-stage="2" class="stage-card text-left p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold px-2 py-0.5 rounded" style="background: color-mix(in srgb, var(--chart-2) 18%, transparent); color: var(--chart-2);">Step 2</span>
+              <span class="text-xs font-mono text-[var(--muted-foreground)]">聚类</span>
+            </div>
+            <div class="text-sm font-semibold mt-2">开放集聚类与归纳</div>
+            <p class="text-xs text-[var(--muted-foreground)] mt-1 leading-relaxed">
+              已有规则先验打标 + 未知样本 HDBSCAN 聚类 + VLM 簇级归纳命名
+            </p>
+          </div>
+          <div class="text-xs font-mono text-[var(--muted-foreground)] pt-1 border-t border-[var(--card-border)]">
+            L1 通用域 + L2 App 子类
+          </div>
+        </button>
+
+        <!-- Stage 3 -->
+        <button data-stage="3" class="stage-card text-left p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold px-2 py-0.5 rounded" style="background: color-mix(in srgb, var(--chart-3) 18%, transparent); color: var(--chart-3);">Step 3</span>
+              <span class="text-xs font-mono text-[var(--muted-foreground)]">精修</span>
+            </div>
+            <div class="text-sm font-semibold mt-2">Trace 拓扑校验</div>
+            <p class="text-xs text-[var(--muted-foreground)] mt-1 leading-relaxed">
+              依据前驱/后继转移分布合并同构簇、分裂异构簇，抽象行为边
+            </p>
+          </div>
+          <div class="text-xs font-mono text-[var(--muted-foreground)] pt-1 border-t border-[var(--card-border)]">
+            (src, role, action) → dst
+          </div>
+        </button>
+
+        <!-- Stage 4 -->
+        <button data-stage="4" class="stage-card text-left p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold px-2 py-0.5 rounded" style="background: color-mix(in srgb, var(--chart-4) 18%, transparent); color: var(--chart-4);">Step 4</span>
+              <span class="text-xs font-mono text-[var(--muted-foreground)]">赋能</span>
+            </div>
+            <div class="text-sm font-semibold mt-2">语义资产绑定</div>
+            <p class="text-xs text-[var(--muted-foreground)] mt-1 leading-relaxed">
+              跨样本对齐稳定槽位生成 Entity Schema，绑定前置条件与 SOP 路径
+            </p>
+          </div>
+          <div class="text-xs font-mono text-[var(--success)] pt-1 border-t border-[var(--card-border)]">
+            产出 Metapage-Map
+          </div>
+        </button>
+      </div>
+
+      <!-- Stage Detail Banner -->
+      <div id="stage-detail" class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-xs flex flex-col md:flex-row md:items-center justify-between gap-2">
+        <div class="space-y-1">
+          <span id="stage-detail-title" class="font-semibold text-[var(--primary)]">Step 2 · 开放集聚类与归纳</span>
+          <p id="stage-detail-desc" class="text-[var(--muted-foreground)]">
+            用现有规则过滤已知页面；对未命中规则的长尾页面做密度聚类，再由 VLM 抽取簇内 3–5 个代表样本自动归纳命名与实体字段，解决“全量分类未提前定义”的问题。
+          </p>
+        </div>
+        <div id="stage-detail-io" class="font-mono text-xs px-2.5 py-1.5 rounded bg-[var(--card)] border border-[var(--card-border)] shrink-0">
+          OOD Unknown Rate &lt; 2% → 收敛
+        </div>
+      </div>
+    </section>
+
+    <!-- Part 1.5: Two-Layer Abstraction View (Sample-Trace -> Metapage-Map) -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold">二、两层抽象视图：Sample-Trace 数据层 → Metapage-Map 抽象层</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            下层包含大量重复/相似的页面实例与轨迹边；上层将同构节点聚类为唯一 Metapage，并将下层轨迹边聚合为上层语义边（悬停或点击任意节点/边查看跨层映射）
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-1.5" id="trace-filters">
+          <button data-trace="all" class="trace-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors">全部 Trace</button>
+          <button data-trace="t1" class="trace-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors">Trace 1: 买连衣裙</button>
+          <button data-trace="t2" class="trace-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors">Trace 2: 买手机</button>
+          <button data-trace="t3" class="trace-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors">Trace 3: 推荐直达</button>
+        </div>
+      </div>
+
+      <div class="rounded-lg border border-[var(--card-border)] bg-[var(--background)] overflow-hidden">
+        <svg id="twolayer-svg" viewBox="0 0 880 390" class="w-full h-auto block select-none">
+          <defs>
+            <marker id="tl-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)" />
+            </marker>
+            <marker id="tl-arrow-hi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)" />
+            </marker>
+          </defs>
+          <!-- Layer background bands -->
+          <rect x="12" y="10" width="856" height="122" rx="10" fill="var(--card)" stroke="var(--card-border)" />
+          <text x="26" y="30" font-size="12" font-weight="600" fill="var(--primary)">上层 · Metapage-Map 抽象层（去实例化节点 + 聚合语义边）</text>
+
+          <rect x="12" y="176" width="856" height="202" rx="10" fill="var(--card)" stroke="var(--card-border)" />
+          <text x="26" y="196" font-size="12" font-weight="600" fill="var(--muted-foreground)">下层 · Sample-Trace 数据层（多轮采集的密集实例节点与原始操作轨迹）</text>
+
+          <!-- Divider label -->
+          <text x="440" y="158" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">▲ 聚类映射 (Many-to-One) &amp; 边聚合 (Trace Aggregation) ▲</text>
+
+          <g id="tl-mappings-layer"></g>
+          <g id="tl-lower-clusters-layer"></g>
+          <g id="tl-lower-edges-layer"></g>
+          <g id="tl-lower-nodes-layer"></g>
+          <g id="tl-upper-edges-layer"></g>
+          <g id="tl-upper-nodes-layer"></g>
+        </svg>
+      </div>
+
+      <div id="tl-status" class="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center justify-between gap-2 px-1">
+        <span>提示：点击上层 <strong class="text-[var(--foreground)]">Metapage 节点/边</strong> 或下层 <strong class="text-[var(--foreground)]">Sample 节点</strong>，可高亮对应的跨层映射关系。</span>
+        <span id="tl-summary" class="font-mono text-[var(--foreground)]">5 个 Metapage ← 14 个 Sample 实例 · 5 条聚合边 ← 11 条原始 Trace 边</span>
+      </div>
+    </section>
+
+    <!-- Part 2: Interactive Metapage-Map + 5 Semantic Capabilities -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Left: Graph Canvas -->
+      <div class="lg:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold">三、Metapage-Map 语义图谱（以电商 App 为例）</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">切换下方 5 个能力视角，或直接点击图中的节点 / 边查看语义详情</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full inline-block" style="background: var(--chart-1);"></span>全屏 Metapage
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full inline-block border-2 border-dashed" style="border-color: var(--chart-5); background: transparent;"></span>浮层 Sheet/Modal
+            </span>
+          </div>
+        </div>
+
+        <!-- 5 Capability Mode Tabs -->
+        <div class="flex flex-wrap gap-1.5" id="mode-tabs">
+          <button data-mode="reachability" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors">
+            1. 可达性 (Reachability)
+          </button>
+          <button data-mode="taxonomy" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors">
+            2. 页面分类全集 (Taxonomy)
+          </button>
+          <button data-mode="entity" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors">
+            3. 类级实体提取 (Entity Schema)
+          </button>
+          <button data-mode="behavior" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors">
+            4. 用户行为识别 (Behavior Edges)
+          </button>
+          <button data-mode="sop" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors">
+            5. GUI-agent SOP
+          </button>
+        </div>
+
+        <!-- SVG Graph -->
+        <div class="rounded-lg border border-[var(--card-border)] bg-[var(--background)] overflow-hidden">
+          <svg id="map-svg" viewBox="0 0 760 400" class="w-full h-auto block select-none">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)" />
+              </marker>
+              <marker id="arrow-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)" />
+              </marker>
+              <marker id="arrow-sop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--success)" />
+              </marker>
+            </defs>
+            <g id="edges-layer"></g>
+            <g id="nodes-layer"></g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Right: Semantic Inspector -->
+      <aside class="lg:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between gap-4">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between pb-2 border-b border-[var(--card-border)]">
+            <h3 class="text-sm font-semibold" id="inspector-title">语义检查器</h3>
+            <span id="inspector-badge" class="text-xs font-mono px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">视角总览</span>
+          </div>
+
+          <div id="inspector-body" class="space-y-3 text-xs leading-relaxed"></div>
+        </div>
+
+        <!-- Live Schema Preview -->
+        <div class="pt-3 border-t border-[var(--card-border)] space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-medium text-[var(--muted-foreground)]">对应结构化协议片段</span>
+            <span class="font-mono text-[var(--muted-foreground)]">JSON</span>
+          </div>
+          <pre id="inspector-json" class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-xs font-mono text-[var(--code-foreground)] overflow-x-auto leading-snug"></pre>
+        </div>
+      </aside>
+    </section>
+  </div>
+
+  <script>
+    const STAGES = [
+      {
+        title: "Data Layer · Sample + Trace 原始采集层",
+        desc: "同一 App 在不同时间、不同商品/账号下采集的大量离散页面快照（控件树、截图、page_url）及操作轨迹（action + 目标控件 + 跳转前后帧）。",
+        io: "输入: Raw Samples & Traces"
+      },
+      {
+        title: "Step 1 · 去实例化签名 (Page Signature)",
+        desc: "剥离具体文本/商品图等实例噪声，保留路由锚点（去掉动态 query 参数）、布局骨架（TopBar/Feed/TabBar/ActionBtn 拓扑）与多模态视觉向量，并隔离半屏浮层。",
+        io: "输出: 归一化特征三元组"
+      },
+      {
+        title: "Step 2 · 开放集聚类与归纳 (Open-Set Discovery)",
+        desc: "先用已有规则库做先验贴标；未命中部分经 HDBSCAN 无监督聚类形成稳定簇，再由 VLM 对簇内代表样本归纳 L2 名称、L1 域归属与实体字段。",
+        io: "OOD Unknown Rate < 2% → 收敛"
+      },
+      {
+        title: "Step 3 · Trace 拓扑校验 (Topology Refinement)",
+        desc: "利用 Trace 的前驱/后继转移分布校验聚类结果：前后跳转一致的模板合并（如服饰与 3C 详情页），交互后分叉的簇分裂；并将点击坐标抽象为语义角色边。",
+        io: "边: (src, component_role, action) → dst"
+      },
+      {
+        title: "Step 4 · 语义资产绑定 (Semantic Enrichment)",
+        desc: "对每个 Metapage 簇做跨样本槽位对齐，提炼类级 Entity Schema；在边上统计真实转移成功率与前置条件（如登录态），直接支撑可达性、行为识别与 SOP 规划。",
+        io: "输出: 可计算 Metapage-Map"
+      }
+    ];
+
+    const NODES = [
+      {
+        id: "home",
+        label: "首页 HomeFeed",
+        l1: "home_feed",
+        l2: "mall_home",
+        mode: "fullscreen",
+        x: 95,
+        y: 175,
+        entity: "FeedStream {banners[],推荐商品卡片[],入口金刚区[]}",
+        samples: 1420,
+        note: "App 根入口，支持下滑自环浏览（scroll）与多路导航分流。"
+      },
+      {
+        id: "search",
+        label: "搜索页 Search",
+        l1: "search_input",
+        l2: "search_portal",
+        mode: "fullscreen",
+        x: 245,
+        y: 80,
+        entity: "SearchContext {hot_queries[], history_tags[]}",
+        samples: 380,
+        note: "输入关键词并提交，触发向搜索结果页的跃迁。"
+      },
+      {
+        id: "result",
+        label: "列表页 SearchResult",
+        l1: "search_result",
+        l2: "product_list",
+        mode: "fullscreen",
+        x: 245,
+        y: 255,
+        entity: "ProductCardList {items[]: {title, price, sales, img}}",
+        samples: 910,
+        note: "列表态可无限下滑（自环边），任意商品卡片点击均进入统一的 ProductDetail。"
+      },
+      {
+        id: "detail",
+        label: "商详页 ProductDetail",
+        l1: "detail",
+        l2: "product_detail",
+        mode: "fullscreen",
+        x: 425,
+        y: 175,
+        entity: "Product {title, price, specs, shop_name, rating}",
+        samples: 2150,
+        note: "服饰、3C 数码、食品等不同实例因布局骨架与后继边一致，被聚类+Trace 合并为同一 Metapage。"
+      },
+      {
+        id: "sku",
+        label: "规格浮层 SkuSheet",
+        l1: "modal_sheet",
+        l2: "sku_selector_sheet",
+        mode: "overlay",
+        x: 425,
+        y: 330,
+        entity: "SkuSelection {variants[], stock, selected_price}",
+        samples: 640,
+        note: "半屏浮层，附着于 ProductDetail 之上，避免与全屏页混淆。"
+      },
+      {
+        id: "cart",
+        label: "购物车 Cart",
+        l1: "cart",
+        l2: "shopping_cart",
+        mode: "fullscreen",
+        x: 590,
+        y: 110,
+        entity: "CartGroup {items[], total_price, discount}",
+        samples: 430,
+        note: "包含空态/非空态 sub_state；仅非空勾选时可触发结算。"
+      },
+      {
+        id: "checkout",
+        label: "确认订单 OrderConfirm",
+        l1: "checkout",
+        l2: "order_confirm",
+        mode: "fullscreen",
+        x: 665,
+        y: 255,
+        entity: "OrderDraft {address, items[], payable_amount, coupon}",
+        samples: 210,
+        note: "强前置条件页面：未登录会先被拦截至 LoginModal。"
+      },
+      {
+        id: "login",
+        label: "登录弹窗 LoginModal",
+        l1: "login",
+        l2: "auth_prompt",
+        mode: "overlay",
+        x: 545,
+        y: 345,
+        entity: "AuthForm {phone_input, agreement_check, submit_btn}",
+        samples: 155,
+        note: "跨页面共享的鉴权拦截节点，认证成功后恢复原目标链路。"
+      }
+    ];
+
+    const EDGES = [
+      { id: "e1", from: "home", to: "search", role: "search_bar", action: "click", label: "click: 搜索框", pre: "none", rate: 0.99, sop: true },
+      { id: "e2", from: "search", to: "result", role: "search_submit", action: "type+click", label: "type+click: 搜索", pre: "query != ''", rate: 0.97, sop: true },
+      { id: "e3", from: "home", to: "detail", role: "feed_card", action: "click", label: "click: 推荐卡片", pre: "none", rate: 0.96, sop: false },
+      { id: "e4", from: "result", to: "detail", role: "product_card", action: "click", label: "click: 商品卡片", pre: "none", rate: 0.98, sop: true },
+      { id: "e5", from: "detail", to: "sku", role: "spec_selector", action: "click", label: "click: 选规格/加购", pre: "none", rate: 0.95, sop: true },
+      { id: "e6", from: "sku", to: "cart", role: "confirm_add_cart", action: "click", label: "click: 确认加购", pre: "sku_selected", rate: 0.94, sop: true },
+      { id: "e7", from: "detail", to: "cart", role: "cart_icon", action: "click", label: "click: 购物车入口", pre: "none", rate: 0.98, sop: false },
+      { id: "e8", from: "cart", to: "checkout", role: "checkout_btn", action: "click", label: "click: 去结算", pre: "logged_in && selected>0", rate: 0.91, sop: true },
+      { id: "e9", from: "cart", to: "login", role: "checkout_btn", action: "click", label: "拦截: 未登录", pre: "!logged_in", rate: 0.99, sop: false },
+      { id: "e10", from: "login", to: "checkout", role: "login_submit", action: "click", label: "认证恢复", pre: "auth_ok", rate: 0.89, sop: false },
+      { id: "e11", from: "result", to: "result", role: "list_container", action: "scroll", label: "scroll: 翻页", pre: "has_more", rate: 0.99, sop: false }
+    ];
+
+    let currentMode = "reachability";
+    let selectedItem = null; // { type: 'node'|'edge', data }
+
+    // Pipeline stage interactions
+    const stageButtons = document.querySelectorAll("[data-stage]");
+    function selectStage(idx) {
+      stageButtons.forEach((btn, i) => {
+        if (i === idx) {
+          btn.style.borderColor = "var(--primary)";
+          btn.style.boxShadow = "0 0 0 1px var(--primary)";
+        } else {
+          btn.style.borderColor = "var(--border)";
+          btn.style.boxShadow = "none";
+        }
+      });
+      const s = STAGES[idx];
+      document.getElementById("stage-detail-title").textContent = s.title;
+      document.getElementById("stage-detail-desc").textContent = s.desc;
+      document.getElementById("stage-detail-io").textContent = s.io;
+    }
+    stageButtons.forEach((btn, idx) => btn.addEventListener("click", () => selectStage(idx)));
+    selectStage(2);
+
+    // SVG Graph Rendering
+    const edgesLayer = document.getElementById("edges-layer");
+    const nodesLayer = document.getElementById("nodes-layer");
+
+    function getNode(id) {
+      return NODES.find((n) => n.id === id);
+    }
+
+    function renderGraph() {
+      edgesLayer.innerHTML = "";
+      nodesLayer.innerHTML = "";
+
+      EDGES.forEach((e) => {
+        const src = getNode(e.from);
+        const dst = getNode(e.to);
+        let d = "";
+        let lx = 0;
+        let ly = 0;
+
+        if (e.from === e.to) {
+          // Self-loop on SearchResult
+          d = `M ${src.x - 24} ${src.y + 22} C ${src.x - 65} ${src.y + 75}, ${src.x + 15} ${src.y + 85}, ${src.x + 18} ${src.y + 26}`;
+          lx = src.x - 22;
+          ly = src.y + 72;
+        } else {
+          const dx = dst.x - src.x;
+          const dy = dst.y - src.y;
+          const dist = Math.hypot(dx, dy);
+          const rSrc = 28;
+          const rDst = 30;
+          const sx = src.x + (dx / dist) * rSrc;
+          const sy = src.y + (dy / dist) * rSrc;
+          const ex = dst.x - (dx / dist) * rDst;
+          const ey = dst.y - (dy / dist) * rDst;
+
+          // slight curve if reverse/parallel edges exist
+          const curveOffset = e.id === "e7" ? -26 : e.id === "e9" ? 22 : 0;
+          const mx = (sx + ex) / 2 - (dy / dist) * curveOffset;
+          const my = (sy + ey) / 2 + (dx / dist) * curveOffset;
+          d = `M ${sx} ${sy} Q ${mx} ${my} ${ex} ${ey}`;
+          lx = mx;
+          ly = my - 5;
+        }
+
+        const isSelected = selectedItem?.type === "edge" && selectedItem.data.id === e.id;
+        const isSopEdge = currentMode === "sop" && e.sop;
+        const isReachEdge = currentMode === "reachability" && ["e1", "e2", "e4", "e5", "e6", "e8"].includes(e.id);
+        const isBehaviorMode = currentMode === "behavior";
+
+        let stroke = "var(--muted-foreground)";
+        let strokeWidth = 1.6;
+        let opacity = 0.55;
+        let marker = "url(#arrow)";
+        let extraClass = "";
+
+        if (isSelected) {
+          stroke = "var(--primary)";
+          strokeWidth = 2.8;
+          opacity = 1;
+          marker = "url(#arrow-active)";
+        } else if (isSopEdge) {
+          stroke = "var(--success)";
+          strokeWidth = 2.6;
+          opacity = 1;
+          marker = "url(#arrow-sop)";
+          extraClass = "sop-flow";
+        } else if (isReachEdge) {
+          stroke = "var(--primary)";
+          strokeWidth = 2.3;
+          opacity = 0.95;
+          marker = "url(#arrow-active)";
+        } else if (isBehaviorMode) {
+          stroke = "var(--chart-2)";
+          strokeWidth = 2;
+          opacity = 0.85;
+        }
+
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", d);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", stroke);
+        path.setAttribute("stroke-width", strokeWidth);
+        path.setAttribute("opacity", opacity);
+        path.setAttribute("marker-end", marker);
+        if (extraClass) path.setAttribute("class", `edge-path ${extraClass}`);
+        else path.setAttribute("class", "edge-path");
+        path.addEventListener("click", () => {
+          selectedItem = { type: "edge", data: e };
+          renderGraph();
+          renderInspector();
+        });
+        edgesLayer.appendChild(path);
+
+        if (isBehaviorMode || isSelected || isSopEdge || (currentMode === "reachability" && isReachEdge)) {
+          const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          text.setAttribute("x", lx);
+          text.setAttribute("y", ly);
+          text.setAttribute("text-anchor", "middle");
+          text.setAttribute("font-size", "11");
+          text.setAttribute("fill", isSopEdge ? "var(--success)" : "var(--foreground)");
+          text.textContent = e.label;
+          edgesLayer.appendChild(text);
+        }
+      });
+
+      NODES.forEach((n) => {
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("transform", `translate(${n.x}, ${n.y})`);
+        g.addEventListener("click", () => {
+          selectedItem = { type: "node", data: n };
+          renderGraph();
+          renderInspector();
+        });
+
+        const isSelected = selectedItem?.type === "node" && selectedItem.data.id === n.id;
+        const isSopNode = currentMode === "sop" && ["home", "search", "result", "detail", "sku", "cart", "checkout"].includes(n.id);
+        const isEntityFocus = currentMode === "entity" && n.id === "detail";
+
+        let fill = "var(--card)";
+        let stroke = n.mode === "overlay" ? "var(--chart-5)" : "var(--chart-1)";
+        let strokeWidth = isSelected || isEntityFocus ? 3 : 2;
+
+        if (isSopNode) stroke = "var(--success)";
+        if (isSelected) stroke = "var(--primary)";
+
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("r", 26);
+        circle.setAttribute("fill", fill);
+        circle.setAttribute("stroke", stroke);
+        circle.setAttribute("stroke-width", strokeWidth);
+        if (n.mode === "overlay") circle.setAttribute("stroke-dasharray", "4 3");
+        circle.setAttribute("class", "node-circle");
+        g.appendChild(circle);
+
+        const shortName = n.label.split(" ")[1] || n.label;
+        const zhName = n.label.split(" ")[0];
+
+        const t1 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        t1.setAttribute("y", 4);
+        t1.setAttribute("text-anchor", "middle");
+        t1.setAttribute("font-size", "11");
+        t1.setAttribute("font-weight", "600");
+        t1.setAttribute("fill", "var(--foreground)");
+        t1.textContent = zhName;
+        g.appendChild(t1);
+
+        const t2 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        t2.setAttribute("y", 40);
+        t2.setAttribute("text-anchor", "middle");
+        t2.setAttribute("font-size", "11");
+        t2.setAttribute("fill", "var(--muted-foreground)");
+        t2.textContent = currentMode === "taxonomy" ? `${n.l1} / ${n.l2}` : shortName;
+        g.appendChild(t2);
+
+        nodesLayer.appendChild(g);
+      });
+    }
+
+    const MODE_INFO = {
+      reachability: {
+        title: "1. 可达性 (Reachability)",
+        badge: "图搜索 + 前置条件",
+        body: `
+          <p>在 Metapage-Map 上执行最短路/BFS，即可判定任意两页是否可达、需要几步。</p>
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-1">
+            <div class="font-medium">示例查询：HomeFeed → OrderConfirm</div>
+            <div class="text-[var(--muted-foreground)]">最优路径：<span class="font-mono text-[var(--foreground)]">Home → Detail → Cart → Checkout</span></div>
+            <div class="text-[var(--warning)]">拦截条件：若 <code class="font-mono">!logged_in</code>，会分叉到 <code class="font-mono">LoginModal</code></div>
+          </div>
+          <p class="text-[var(--muted-foreground)]">边权重由海量 Trace 统计的真实转移成功率决定，避免规划出死链路径。</p>
+        `,
+        json: {
+          query: ["home", "order_confirm"],
+          reachable: true,
+          min_hops: 3,
+          preconditions: ["logged_in == true", "cart.selected > 0"]
+        }
+      },
+      taxonomy: {
+        title: "2. 页面分类全集 (Taxonomy)",
+        badge: "L1 通用 + L2 专属",
+        body: `
+          <p>通过开放集聚类 + Trace 校验，沉淀出该 App 实际支持的全部 Metapage 集合，不再依赖拍脑袋枚举。</p>
+          <ul class="list-disc pl-4 space-y-1 text-[var(--muted-foreground)]">
+            <li><strong class="text-[var(--foreground)]">L1 通用域</strong>：跨 App 统一（如 <code class="font-mono">detail</code>、<code class="font-mono">search_result</code>）</li>
+            <li><strong class="text-[var(--foreground)]">L2 App 子类</strong>：按 App 特性归纳（如 <code class="font-mono">sku_selector_sheet</code>）</li>
+            <li><strong class="text-[var(--foreground)]">完备性监控</strong>：新采集样本 OOD 率 &lt; 2% 即判定分类全集收敛。</li>
+          </ul>
+        `,
+        json: {
+          app: "com.huawei.hmos.vmall",
+          total_metapages: 8,
+          ood_rate: 0.014,
+          categories: ["mall_home", "product_list", "product_detail", "sku_selector_sheet"]
+        }
+      },
+      entity: {
+        title: "3. 类级实体提取 (Entity Schema)",
+        badge: "跨实例槽位对齐",
+        body: `
+          <p>同一 Metapage 下的不同业务实例（如“连衣裙详情” vs “手机详情”）在结构上共享同一套<strong>实体类型 Schema</strong>。</p>
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-1">
+            <div class="font-medium">ProductDetail 稳定槽位（2,150 样本对齐）</div>
+            <div class="text-[var(--muted-foreground)]">文本/数值变化但位置与角色固定 → 抽象为 <code class="font-mono">Entity: Product</code></div>
+          </div>
+          <p class="text-[var(--muted-foreground)]">直接指导 VLM/Parser 按页面类型定向提取信息，无需针对每个品类写规则。</p>
+        `,
+        json: {
+          metapage: "product_detail",
+          entity_class: "Product",
+          stable_slots: ["title", "price", "specs", "shop_name", "rating"]
+        }
+      },
+      behavior: {
+        title: "4. 用户行为识别 (Behavior Edges)",
+        badge: "语义角色边",
+        body: `
+          <p>将原始操作流中的像素坐标点击，映射为图上的<strong>语义边五元组</strong>，实现与分辨率/实例无关的用户行为识别。</p>
+          <p class="text-[var(--muted-foreground)]">例如：点击不同商品卡片的坐标各不相同，但在图上统一识别为 <code class="font-mono">SearchResult --[click: product_card]--&gt; ProductDetail</code>。</p>
+        `,
+        json: {
+          behavior_edge: {
+            src: "product_detail",
+            component_role: "spec_selector",
+            action: "click",
+            dst: "sku_selector_sheet",
+            success_rate: 0.95
+          }
+        }
+      },
+      sop: {
+        title: "5. GUI-agent SOP 轨迹",
+        badge: "节点 + 边子路径",
+        body: `
+          <p>图中绿色虚线流动路径展示了一条高频 SOP：<strong>“搜索并加购结算”</strong>。</p>
+          <p class="text-[var(--muted-foreground)]">Agent 执行任务时，只需按 SOP 在节点间推进；若中途被弹窗（如 <code class="font-mono">LoginModal</code>）打断，可实时定位当前 Metapage 并在图上重规划（Re-plan）。</p>
+        `,
+        json: {
+          sop_name: "search_and_checkout",
+          trajectory: [
+            "home --[search_bar]--> search",
+            "search --[search_submit]--> result",
+            "result --[product_card]--> detail",
+            "detail --[spec_selector]--> sku",
+            "sku --[confirm_add_cart]--> cart",
+            "cart --[checkout_btn]--> checkout"
+          ]
+        }
+      }
+    };
+
+    function renderInspector() {
+      const titleEl = document.getElementById("inspector-title");
+      const badgeEl = document.getElementById("inspector-badge");
+      const bodyEl = document.getElementById("inspector-body");
+      const jsonEl = document.getElementById("inspector-json");
+
+      if (selectedItem?.type === "node") {
+        const n = selectedItem.data;
+        titleEl.textContent = n.label;
+        badgeEl.textContent = n.mode === "overlay" ? "半屏浮层 Node" : "全屏 Metapage";
+        bodyEl.innerHTML = `
+          <p>${n.note}</p>
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-1">
+            <div><span class="text-[var(--muted-foreground)]">L1 通用域：</span><code class="font-mono">${n.l1}</code></div>
+            <div><span class="text-[var(--muted-foreground)]">L2 App 子类：</span><code class="font-mono">${n.l2}</code></div>
+            <div><span class="text-[var(--muted-foreground)]">聚合样本数：</span><span class="font-mono">${n.samples}</span></div>
+          </div>
+          <p class="text-[var(--muted-foreground)]">可提取实体：<code class="font-mono text-[var(--foreground)]">${n.entity}</code></p>
+        `;
+        jsonEl.textContent = JSON.stringify({
+          metapage_id: n.l2,
+          taxonomy_l1: n.l1,
+          window_mode: n.mode,
+          entity_schema: n.entity,
+          sample_count: n.samples
+        }, null, 2);
+        return;
+      }
+
+      if (selectedItem?.type === "edge") {
+        const e = selectedItem.data;
+        titleEl.textContent = `行为边 · ${e.label}`;
+        badgeEl.textContent = e.action;
+        bodyEl.innerHTML = `
+          <p>该边由大量 Trace 聚合抽象而来，代表用户在两个 Metapage 之间的稳定状态跃迁。</p>
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-1">
+            <div><span class="text-[var(--muted-foreground)]">起点 → 终点：</span><code class="font-mono">${e.from} → ${e.to}</code></div>
+            <div><span class="text-[var(--muted-foreground)]">触发组件角色：</span><code class="font-mono">${e.role}</code></div>
+            <div><span class="text-[var(--muted-foreground)]">前置条件：</span><code class="font-mono">${e.pre}</code></div>
+            <div><span class="text-[var(--muted-foreground)]">Trace 成功率：</span><span class="font-mono">${(e.rate * 100).toFixed(0)}%</span></div>
+          </div>
+        `;
+        jsonEl.textContent = JSON.stringify({
+          src_metapage: e.from,
+          trigger_role: e.role,
+          action: e.action,
+          dst_metapage: e.to,
+          precondition: e.pre,
+          success_rate: e.rate
+        }, null, 2);
+        return;
+      }
+
+      const info = MODE_INFO[currentMode];
+      titleEl.textContent = info.title;
+      badgeEl.textContent = info.badge;
+      bodyEl.innerHTML = info.body;
+      jsonEl.textContent = JSON.stringify(info.json, null, 2);
+    }
+
+    const modeButtons = document.querySelectorAll(".mode-btn");
+    function setMode(mode) {
+      currentMode = mode;
+      selectedItem = null;
+      modeButtons.forEach((btn) => {
+        if (btn.dataset.mode === mode) {
+          btn.style.background = "var(--primary)";
+          btn.style.color = "var(--primary-foreground)";
+          btn.style.borderColor = "var(--primary)";
+        } else {
+          btn.style.background = "var(--background)";
+          btn.style.color = "var(--foreground)";
+          btn.style.borderColor = "var(--border)";
+        }
+      });
+      renderGraph();
+      renderInspector();
+    }
+    modeButtons.forEach((btn) => btn.addEventListener("click", () => setMode(btn.dataset.mode)));
+
+    setMode("reachability");
+
+    // --- Two-Layer Abstraction Visualization ---
+    const UPPER_NODES = [
+      { id: "U_home", label: "HomeFeed", zh: "首页", x: 105, y: 78 },
+      { id: "U_result", label: "SearchResult", zh: "列表页", x: 280, y: 78 },
+      { id: "U_detail", label: "ProductDetail", zh: "商详页", x: 465, y: 78 },
+      { id: "U_sku", label: "SkuSheet", zh: "规格浮层", x: 635, y: 78 },
+      { id: "U_cart", label: "Cart", zh: "购物车", x: 790, y: 78 }
+    ];
+
+    const UPPER_EDGES = [
+      { id: "UE_1", from: "U_home", to: "U_result", label: "搜索 ×2", curve: 0 },
+      { id: "UE_2", from: "U_result", to: "U_detail", label: "点卡片 ×3", curve: 0 },
+      { id: "UE_3", from: "U_home", to: "U_detail", label: "点推荐 ×2", curve: -34 },
+      { id: "UE_4", from: "U_detail", to: "U_sku", label: "选规格 ×2", curve: 0 },
+      { id: "UE_5", from: "U_sku", to: "U_cart", label: "加购 ×2", curve: 0 }
+    ];
+
+    const LOWER_NODES = [
+      // Home cluster
+      { id: "L_h1", meta: "U_home", trace: "t1", label: "Home#1", x: 85, y: 230 },
+      { id: "L_h2", meta: "U_home", trace: "t2", label: "Home#2", x: 118, y: 278 },
+      { id: "L_h3", meta: "U_home", trace: "t3", label: "Home#3", x: 85, y: 332 },
+      // Result cluster
+      { id: "L_r1", meta: "U_result", trace: "t1", label: "列表(连衣裙)", x: 265, y: 230 },
+      { id: "L_r2", meta: "U_result", trace: "t2", label: "列表(手机)", x: 295, y: 282 },
+      { id: "L_r3", meta: "U_result", trace: "t3", label: "列表(零食)", x: 265, y: 334 },
+      // Detail cluster
+      { id: "L_d1", meta: "U_detail", trace: "t1", label: "详情(连衣裙A)", x: 445, y: 226 },
+      { id: "L_d2", meta: "U_detail", trace: "t2", label: "详情(Mate70)", x: 485, y: 274 },
+      { id: "L_d3", meta: "U_detail", trace: "t3", label: "详情(耳机)", x: 448, y: 326 },
+      { id: "L_d4", meta: "U_detail", trace: "t3", label: "详情(外套)", x: 505, y: 350 },
+      // Sku cluster
+      { id: "L_s1", meta: "U_sku", trace: "t1", label: "规格(M码)", x: 630, y: 236 },
+      { id: "L_s2", meta: "U_sku", trace: "t2", label: "规格(512G)", x: 645, y: 300 },
+      // Cart cluster
+      { id: "L_c1", meta: "U_cart", trace: "t1", label: "Cart#1", x: 785, y: 240 },
+      { id: "L_c2", meta: "U_cart", trace: "t2", label: "Cart#2", x: 795, y: 306 }
+    ];
+
+    const LOWER_EDGES = [
+      // Trace 1: 买连衣裙
+      { id: "le1", from: "L_h1", to: "L_r1", trace: "t1", upper: "UE_1" },
+      { id: "le2", from: "L_r1", to: "L_d1", trace: "t1", upper: "UE_2" },
+      { id: "le3", from: "L_d1", to: "L_s1", trace: "t1", upper: "UE_4" },
+      { id: "le4", from: "L_s1", to: "L_c1", trace: "t1", upper: "UE_5" },
+      // Trace 2: 买手机
+      { id: "le5", from: "L_h2", to: "L_r2", trace: "t2", upper: "UE_1" },
+      { id: "le6", from: "L_r2", to: "L_d2", trace: "t2", upper: "UE_2" },
+      { id: "le7", from: "L_d2", to: "L_s2", trace: "t2", upper: "UE_4" },
+      { id: "le8", from: "L_s2", to: "L_c2", trace: "t2", upper: "UE_5" },
+      // Trace 3: 推荐直达 + 其他浏览
+      { id: "le9", from: "L_h3", to: "L_d3", trace: "t3", upper: "UE_3" },
+      { id: "le10", from: "L_h3", to: "L_d4", trace: "t3", upper: "UE_3" },
+      { id: "le11", from: "L_r3", to: "L_d3", trace: "t3", upper: "UE_2" }
+    ];
+
+    const CLUSTER_BOXES = [
+      { meta: "U_home", x: 52, y: 206, w: 102, h: 156 },
+      { meta: "U_result", x: 222, y: 206, w: 116, h: 156 },
+      { meta: "U_detail", x: 404, y: 204, w: 138, h: 164 },
+      { meta: "U_sku", x: 590, y: 212, w: 96, h: 118 },
+      { meta: "U_cart", x: 745, y: 214, w: 90, h: 120 }
+    ];
+
+    let tlTraceFilter = "all";
+    let tlFocus = null; // { kind: 'meta'|'upperEdge'|'lowerNode', id: string }
+
+    function renderTwoLayer() {
+      const mapLayer = document.getElementById("tl-mappings-layer");
+      const clusterLayer = document.getElementById("tl-lower-clusters-layer");
+      const lEdgesLayer = document.getElementById("tl-lower-edges-layer");
+      const lNodesLayer = document.getElementById("tl-lower-nodes-layer");
+      const uEdgesLayer = document.getElementById("tl-upper-edges-layer");
+      const uNodesLayer = document.getElementById("tl-upper-nodes-layer");
+
+      [mapLayer, clusterLayer, lEdgesLayer, lNodesLayer, uEdgesLayer, uNodesLayer].forEach((el) => {
+        el.innerHTML = "";
+      });
+
+      const getU = (id) => UPPER_NODES.find((n) => n.id === id);
+      const getL = (id) => LOWER_NODES.find((n) => n.id === id);
+
+      // Determine highlighted meta / edges
+      let activeMeta = null;
+      let activeUpperEdge = null;
+      if (tlFocus?.kind === "meta") activeMeta = tlFocus.id;
+      if (tlFocus?.kind === "upperEdge") activeUpperEdge = tlFocus.id;
+      if (tlFocus?.kind === "lowerNode") activeMeta = getL(tlFocus.id)?.meta;
+
+      // 1. Cluster bounding boxes in lower layer
+      CLUSTER_BOXES.forEach((box) => {
+        const isHi = activeMeta === box.meta;
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", box.x);
+        rect.setAttribute("y", box.y);
+        rect.setAttribute("width", box.w);
+        rect.setAttribute("height", box.h);
+        rect.setAttribute("rx", 8);
+        rect.setAttribute("fill", isHi ? "color-mix(in srgb, var(--primary) 10%, transparent)" : "transparent");
+        rect.setAttribute("stroke", isHi ? "var(--primary)" : "var(--border)");
+        rect.setAttribute("stroke-dasharray", "4 3");
+        rect.setAttribute("stroke-width", isHi ? 1.8 : 1);
+        clusterLayer.appendChild(rect);
+      });
+
+      // 2. Cross-layer mapping lines (Sample -> Metapage)
+      LOWER_NODES.forEach((ln) => {
+        if (tlTraceFilter !== "all" && ln.trace !== tlTraceFilter) return;
+        const un = getU(ln.meta);
+        const isHi =
+          (activeMeta && ln.meta === activeMeta) ||
+          (tlFocus?.kind === "lowerNode" && tlFocus.id === ln.id);
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", ln.x);
+        line.setAttribute("y1", ln.y - 12);
+        line.setAttribute("x2", un.x);
+        line.setAttribute("y2", un.y + 22);
+        line.setAttribute("stroke", isHi ? "var(--primary)" : "var(--muted-foreground)");
+        line.setAttribute("stroke-width", isHi ? 1.8 : 1);
+        line.setAttribute("stroke-dasharray", "3 3");
+        line.setAttribute("opacity", isHi ? 0.9 : activeMeta || activeUpperEdge ? 0.14 : 0.35);
+        mapLayer.appendChild(line);
+      });
+
+      // 3. Lower-layer raw trace edges
+      LOWER_EDGES.forEach((le) => {
+        if (tlTraceFilter !== "all" && le.trace !== tlTraceFilter) return;
+        const s = getL(le.from);
+        const t = getL(le.to);
+        const isHi = activeUpperEdge === le.upper;
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", s.x + 18);
+        line.setAttribute("y1", s.y);
+        line.setAttribute("x2", t.x - 18);
+        line.setAttribute("y2", t.y);
+        line.setAttribute("stroke", isHi ? "var(--primary)" : "var(--chart-2)");
+        line.setAttribute("stroke-width", isHi ? 2.2 : 1.3);
+        line.setAttribute("opacity", isHi ? 1 : activeUpperEdge ? 0.18 : 0.65);
+        line.setAttribute("marker-end", isHi ? "url(#tl-arrow-hi)" : "url(#tl-arrow)");
+        lEdgesLayer.appendChild(line);
+      });
+
+      // 4. Lower-layer Sample nodes
+      LOWER_NODES.forEach((ln) => {
+        const dimmedByTrace = tlTraceFilter !== "all" && ln.trace !== tlTraceFilter;
+        const isHi =
+          (activeMeta && ln.meta === activeMeta && !dimmedByTrace) ||
+          (tlFocus?.kind === "lowerNode" && tlFocus.id === ln.id);
+
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("transform", `translate(${ln.x}, ${ln.y})`);
+        g.style.cursor = "pointer";
+        g.setAttribute("opacity", dimmedByTrace ? 0.2 : activeUpperEdge ? 0.45 : 1);
+        g.addEventListener("click", () => {
+          tlFocus = tlFocus?.kind === "lowerNode" && tlFocus.id === ln.id ? null : { kind: "lowerNode", id: ln.id };
+          renderTwoLayer();
+        });
+
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", -34);
+        rect.setAttribute("y", -12);
+        rect.setAttribute("width", 68);
+        rect.setAttribute("height", 24);
+        rect.setAttribute("rx", 6);
+        rect.setAttribute("fill", "var(--background)");
+        rect.setAttribute("stroke", isHi ? "var(--primary)" : "var(--border)");
+        rect.setAttribute("stroke-width", isHi ? 2 : 1);
+        g.appendChild(rect);
+
+        const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        txt.setAttribute("y", 4);
+        txt.setAttribute("text-anchor", "middle");
+        txt.setAttribute("font-size", "10");
+        txt.setAttribute("fill", isHi ? "var(--primary)" : "var(--foreground)");
+        txt.textContent = ln.label;
+        g.appendChild(txt);
+
+        lNodesLayer.appendChild(g);
+      });
+
+      // 5. Upper-layer aggregated semantic edges
+      UPPER_EDGES.forEach((ue) => {
+        const s = getU(ue.from);
+        const t = getU(ue.to);
+        const isHi = activeUpperEdge === ue.id;
+
+        const sx = s.x + 36;
+        const ex = t.x - 38;
+        const mx = (sx + ex) / 2;
+        const my = s.y + ue.curve;
+        const d = ue.curve === 0 ? `M ${sx} ${s.y} L ${ex} ${t.y}` : `M ${sx} ${s.y - 12} Q ${mx} ${my} ${ex} ${t.y - 12}`;
+
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", d);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", isHi ? "var(--primary)" : "var(--chart-1)");
+        path.setAttribute("stroke-width", isHi ? 3 : 2);
+        path.setAttribute("marker-end", isHi ? "url(#tl-arrow-hi)" : "url(#tl-arrow)");
+        path.style.cursor = "pointer";
+        path.addEventListener("click", () => {
+          tlFocus = tlFocus?.kind === "upperEdge" && tlFocus.id === ue.id ? null : { kind: "upperEdge", id: ue.id };
+          renderTwoLayer();
+        });
+        uEdgesLayer.appendChild(path);
+
+        const lbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        lbl.setAttribute("x", mx);
+        lbl.setAttribute("y", ue.curve === 0 ? s.y - 8 : my + 4);
+        lbl.setAttribute("text-anchor", "middle");
+        lbl.setAttribute("font-size", "10");
+        lbl.setAttribute("font-weight", isHi ? "600" : "400");
+        lbl.setAttribute("fill", isHi ? "var(--primary)" : "var(--muted-foreground)");
+        lbl.style.cursor = "pointer";
+        lbl.textContent = ue.label;
+        lbl.addEventListener("click", () => {
+          tlFocus = tlFocus?.kind === "upperEdge" && tlFocus.id === ue.id ? null : { kind: "upperEdge", id: ue.id };
+          renderTwoLayer();
+        });
+        uEdgesLayer.appendChild(lbl);
+      });
+
+      // 6. Upper-layer Metapage nodes
+      UPPER_NODES.forEach((un) => {
+        const isHi = activeMeta === un.id;
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("transform", `translate(${un.x}, ${un.y})`);
+        g.style.cursor = "pointer";
+        g.addEventListener("click", () => {
+          tlFocus = tlFocus?.kind === "meta" && tlFocus.id === un.id ? null : { kind: "meta", id: un.id };
+          renderTwoLayer();
+        });
+
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", -36);
+        rect.setAttribute("y", -20);
+        rect.setAttribute("width", 72);
+        rect.setAttribute("height", 40);
+        rect.setAttribute("rx", 9);
+        rect.setAttribute("fill", "var(--background)");
+        rect.setAttribute("stroke", isHi ? "var(--primary)" : "var(--chart-1)");
+        rect.setAttribute("stroke-width", isHi ? 2.8 : 1.8);
+        g.appendChild(rect);
+
+        const t1 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        t1.setAttribute("y", -2);
+        t1.setAttribute("text-anchor", "middle");
+        t1.setAttribute("font-size", "11");
+        t1.setAttribute("font-weight", "600");
+        t1.setAttribute("fill", "var(--foreground)");
+        t1.textContent = un.zh;
+        g.appendChild(t1);
+
+        const t2 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        t2.setAttribute("y", 12);
+        t2.setAttribute("text-anchor", "middle");
+        t2.setAttribute("font-size", "9.5");
+        t2.setAttribute("fill", "var(--muted-foreground)");
+        t2.textContent = un.label;
+        g.appendChild(t2);
+
+        uNodesLayer.appendChild(g);
+      });
+
+      // Update status summary
+      const summaryEl = document.getElementById("tl-summary");
+      if (tlFocus?.kind === "meta") {
+        const count = LOWER_NODES.filter((n) => n.meta === tlFocus.id).length;
+        summaryEl.textContent = `映射高亮：${getU(tlFocus.id).zh} (${getU(tlFocus.id).label}) ← 聚合了 ${count} 个下层 Sample 实例`;
+      } else if (tlFocus?.kind === "upperEdge") {
+        const ue = UPPER_EDGES.find((e) => e.id === tlFocus.id);
+        const count = LOWER_EDGES.filter((e) => e.upper === tlFocus.id).length;
+        summaryEl.textContent = `边聚合高亮：「${ue.label}」← 来源于下层 ${count} 条原始 Trace 跳转`;
+      } else if (tlFocus?.kind === "lowerNode") {
+        const ln = getL(tlFocus.id);
+        const un = getU(ln.meta);
+        summaryEl.textContent = `实例归属：下层 ${ln.label} → 映射到上层 ${un.zh} (${un.label})`;
+      } else {
+        summaryEl.textContent = "5 个 Metapage ← 14 个 Sample 实例 · 5 条聚合边 ← 11 条原始 Trace 边";
+      }
+    }
+
+    const traceBtns = document.querySelectorAll(".trace-btn");
+    function setTraceFilter(traceId) {
+      tlTraceFilter = traceId;
+      tlFocus = null;
+      traceBtns.forEach((btn) => {
+        if (btn.dataset.trace === traceId) {
+          btn.style.background = "var(--primary)";
+          btn.style.color = "var(--primary-foreground)";
+          btn.style.borderColor = "var(--primary)";
+        } else {
+          btn.style.background = "var(--background)";
+          btn.style.color = "var(--foreground)";
+          btn.style.borderColor = "var(--border)";
+        }
+      });
+      renderTwoLayer();
+    }
+    traceBtns.forEach((btn) => btn.addEventListener("click", () => setTraceFilter(btn.dataset.trace)));
+    setTraceFilter("all");
+  </script>
+</body>
+</html>
